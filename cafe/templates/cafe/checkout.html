@@ -1,0 +1,109 @@
+{% load static currency %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thanh toán hóa đơn · Bàn {{ table.number }}</title>
+  <link rel="stylesheet" href="{% static 'cafe/style.css' %}">
+  <style>
+    .checkout-wrap{max-width:1080px;margin:0 auto}
+    .checkout-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
+    .back-link{color:var(--brown);text-decoration:none;font-weight:600}
+    .checkout-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,.8fr);gap:20px;align-items:start}
+    .invoice,.payment-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
+    .invoice-heading{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:1px dashed #ded8d1;padding-bottom:18px;margin-bottom:12px}
+    .invoice-heading h2{margin:0 0 6px;font-size:20px}
+    .invoice-heading p,.order-title small{margin:0;color:var(--muted);font-size:13px}
+    .invoice-tag{background:#f5eee7;color:var(--brown);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;white-space:nowrap}
+    .order-block{padding:14px 0;border-bottom:1px solid #f0ece7}
+    .order-title{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px}
+    .order-title strong{font-size:14px}
+    .line-item{display:flex;justify-content:space-between;gap:12px;padding:6px 0;color:#625b55;font-size:13px}
+    .line-item span:last-child{white-space:nowrap}
+    .order-total{display:flex;justify-content:space-between;margin-top:10px;font-size:13px}
+    .order-total.muted{color:var(--muted)}
+    .invoice-grand-total{display:flex;justify-content:space-between;align-items:end;padding-top:18px;font-weight:700}
+    .invoice-grand-total strong{font-size:24px;color:var(--brown)}
+    .payment-card h2{margin:0 0 6px;font-size:18px}
+    .payment-help{margin:0 0 18px;color:var(--muted);font-size:13px;line-height:1.6}
+    .qr-area{display:grid;place-items:center;min-height:242px;background:#faf8f5;border:1px dashed #ded8d1;border-radius:13px;padding:14px;margin-bottom:16px;text-align:center}
+    .qr-area img{display:block;width:min(100%,230px);height:auto;border-radius:8px}
+    .qr-missing{color:var(--muted);font-size:13px;line-height:1.6}
+    .qr-recipient{font-size:12px;line-height:1.7;color:#625b55}
+    .payment-option{display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid var(--line);border-radius:9px;margin:8px 0;font-size:14px;cursor:pointer}
+    .payment-option input{accent-color:var(--brown)}
+    .verified{display:flex;gap:9px;align-items:flex-start;padding:12px;background:#fff8e9;border-radius:9px;font-size:12px;line-height:1.5;margin:12px 0}
+    .verified input{margin-top:2px;accent-color:var(--brown)}
+    .pay-button{width:100%;border:0;border-radius:10px;background:var(--brown);color:white;padding:14px;font:inherit;font-weight:700;cursor:pointer;margin-top:6px}
+    .pay-button:hover{background:#70401c}
+    .messages{margin-bottom:16px}
+    .message{padding:12px 14px;border-radius:9px;background:#edf7ef;color:#347b55;margin-bottom:8px}
+    .message.error{background:#fff0ee;color:#a33}
+    @media(max-width:760px){main{margin-left:0;padding:24px 16px}.checkout-grid{grid-template-columns:1fr}.checkout-top{align-items:flex-start}.invoice,.payment-card{padding:18px}}
+  </style>
+</head>
+<body>
+  <main class="checkout-wrap">
+    <div class="checkout-top">
+      <div><p class="eyebrow">Thanh toán</p><h1>Hóa đơn bàn {{ table.number }}</h1></div>
+      <a class="back-link" href="{% url 'dashboard' %}">← Trở về tổng quan</a>
+    </div>
+    {% if messages %}<div class="messages">{% for message in messages %}<div class="message{% if message.tags == 'error' %} error{% endif %}">{{ message }}</div>{% endfor %}</div>{% endif %}
+
+    <div class="checkout-grid">
+      <section class="invoice">
+        <div class="invoice-heading">
+          <div><h2>Chi tiết hóa đơn</h2><p>{{ orders|length }} đơn · Lập lúc {% now "H:i, d/m/Y" %}</p></div>
+          <span class="invoice-tag">Bàn {{ table.number }}</span>
+        </div>
+        {% for order in orders %}
+          <div class="order-block">
+            <div class="order-title"><strong>Đơn #{{ order.id }} · {{ order.customer_name|default:"Khách lẻ" }}</strong><small>{{ order.created_at|date:"H:i d/m/Y" }}</small></div>
+            {% for item in order.items.all %}
+              <div class="line-item"><span>{{ item.product.name }} × {{ item.quantity }}</span><span>{{ item.subtotal|vnd }}</span></div>
+            {% endfor %}
+            <div class="order-total muted"><span>Tổng đơn</span><strong>{{ order.total|vnd }}</strong></div>
+            {% if order.paid_amount %}<div class="order-total muted"><span>Đã thanh toán</span><span>− {{ order.paid_amount|vnd }}</span></div>{% endif %}
+          </div>
+        {% endfor %}
+        <div class="invoice-grand-total"><span>Còn phải thanh toán</span><strong>{{ outstanding_total|vnd }}</strong></div>
+      </section>
+
+      <section class="payment-card">
+        <h2>Chọn phương thức</h2>
+        <p class="payment-help">Quét mã bằng ứng dụng ngân hàng, nhập đúng số tiền bên dưới và ghi nội dung <strong>HD{{ table.id }}</strong>. Chỉ xác nhận sau khi tiền đã vào tài khoản.</p>
+        <div class="qr-area">
+          {% if qr_available %}
+            <img src="{% static 'cafe/payment-qr.png' %}" alt="Mã QR nhận tiền MB Bank">
+            <div class="qr-recipient"><strong>MB Bank · LE NGUYEN CHI TRUNG</strong><br>STK 0859570272</div>
+          {% else %}
+            <div class="qr-missing">Hóa đơn không còn khoản cần thanh toán.</div>
+          {% endif %}
+        </div>
+        <form method="post" action="{% url 'checkout_table' %}?table_id={{ table.id }}" id="payment-form">
+          {% csrf_token %}
+          <input type="hidden" name="table_id" value="{{ table.id }}">
+          <label class="payment-option"><input type="radio" name="method" value="transfer" {% if qr_available %}checked{% else %}disabled{% endif %}> Chuyển khoản QR</label>
+          <label class="payment-option"><input type="radio" name="method" value="cash" {% if not qr_available %}checked{% endif %}> Tiền mặt</label>
+          <label class="payment-option"><input type="radio" name="method" value="card"> Thẻ ngân hàng</label>
+          <label class="verified"><input type="checkbox" name="transfer_verified" id="transfer-verified"><span>Tôi đã kiểm tra tài khoản nhận và xác nhận tiền đã vào tài khoản.</span></label>
+          <button class="pay-button" type="submit">{% if outstanding_total %}Xác nhận đã nhận thanh toán{% else %}Hoàn tất hóa đơn{% endif %}</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <script>
+    const form = document.getElementById("payment-form");
+    const verified = document.getElementById("transfer-verified");
+    form.addEventListener("submit", function (event) {
+      const method = form.querySelector('input[name="method"]:checked');
+      if (method && method.value === "transfer" && !verified.checked) {
+        event.preventDefault();
+        verified.focus();
+        alert("Vui lòng xác nhận đã kiểm tra giao dịch chuyển khoản.");
+      }
+    });
+  </script>
+</body>
+</html>

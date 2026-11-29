@@ -1,0 +1,35 @@
+{% load static %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chấm công</title>
+  <link rel="stylesheet" href="{% static 'cafe/style.css' %}">
+</head>
+<body>
+  <main style="max-width:none">
+    <header><div><p class="eyebrow">Dành cho nhân viên</p><h1>Chấm công theo ca</h1></div><a class="admin-button" href="{% url 'dashboard' %}">Quay lại tổng quan</a></header>
+    {% if messages %}{% for message in messages %}<p class="admin-button" style="display:block;margin-bottom:10px;background:{% if message.tags == 'error' %}#fff0ee{% else %}#edf7ef{% endif %};color:{% if message.tags == 'error' %}#a33{% else %}#347b55{% endif %}">{{ message }}</p>{% endfor %}{% endif %}
+    <section class="stats">
+      <article><div class="stat-icon blue">◷</div><div><span>Tổng giờ đã chấm công hoàn tất</span><strong>{{ total_worked_hours|floatformat:2 }}</strong></div></article>
+      <article><div class="stat-icon green">₫</div><div><span>Lương theo chấm công tháng này</span><strong>{{ monthly_wage_total|floatformat:0 }} đ</strong></div></article>
+    </section>
+    <section class="panel">
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+        <thead><tr style="text-align:left"><th>Nhân viên</th><th>Ngày</th><th>Ca làm</th><th>Giờ vào</th><th>Giờ ra</th><th>Tổng giờ</th><th>Lương ca</th><th>Thao tác</th></tr></thead>
+        <tbody>{% for registration in registrations %}
+          <tr style="border-top:1px solid #ebe7e2">
+            <td style="padding:10px 0">{{ registration.user.username }}</td><td>{{ registration.shift.date|date:"d/m/Y" }}</td>
+            <td>{{ registration.shift.start_time|time:"H:i" }} – {{ registration.shift.end_time|time:"H:i" }}</td>
+            <td>{{ registration.checked_in_at|date:"H:i"|default:"—" }}</td><td>{{ registration.checked_out_at|date:"H:i"|default:"—" }}</td>
+            <td>{% if registration.worked_hours != None %}{{ registration.worked_hours|floatformat:2 }} giờ{% else %}—{% endif %}</td><td>{% if registration.worked_wage != None %}{{ registration.worked_wage|floatformat:0 }} đ{% else %}—{% endif %}</td>
+            <td>{% if registration.shift.date == today and not registration.checked_in_at %}<form method="post">{% csrf_token %}<input type="hidden" name="registration_id" value="{{ registration.id }}"><input type="hidden" name="action" value="check_in"><button type="submit">Check-in</button></form>{% elif registration.shift.date == today and registration.checked_in_at and not registration.checked_out_at %}<form method="post">{% csrf_token %}<input type="hidden" name="registration_id" value="{{ registration.id }}"><input type="hidden" name="action" value="check_out"><button type="submit">Check-out</button></form>{% else %}—{% endif %}</td>
+          </tr>
+        {% empty %}<tr><td colspan="8" class="empty">Chưa có ca làm nào được đăng ký.</td></tr>{% endfor %}</tbody>
+      </table></div>
+      <p>Lương được tính theo giờ check-in/check-out thực tế × mức lương giờ khai báo trong hồ sơ nhân viên. Đây là số liệu đối soát, chưa phải bảng lương đã chốt.</p>
+    </section>
+  </main>
+</body>
+</html>

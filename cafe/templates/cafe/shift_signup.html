@@ -1,0 +1,75 @@
+{% load static %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng ký ca làm</title>
+  <link rel="stylesheet" href="{% static 'cafe/style.css' %}">
+</head>
+<body>
+  <main style="max-width:none">
+    <header>
+      <div>
+        <p class="eyebrow">Dành cho nhân viên</p>
+        <h1>Đăng ký ca làm</h1>
+      </div>
+      <div>
+        <a class="admin-button" href="{% url 'dashboard' %}">Quay lại tổng quan</a>
+        <a class="admin-button" href="{% url 'user_logout' %}" style="background:#5f5146">Đăng xuất</a>
+      </div>
+    </header>
+
+    {% if messages %}{% for message in messages %}<p class="admin-button" style="display:block;margin-bottom:10px;background:#edf7ef;color:#347b55">{{ message }}</p>{% endfor %}{% endif %}
+
+    <section class="panel">
+      <div class="panel-title">
+        <h2>Các ca sắp tới</h2>
+        {% if user.is_staff or user.profile.role == "manager" or user.is_superuser %}
+          <a href="/admin/cafe/shiftslot/">Quản lý ca →</a>
+        {% endif %}
+      </div>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;min-width:560px">
+          <thead>
+            <tr style="text-align:left;border-bottom:1px solid #ebe7e2">
+              <th style="padding:12px 8px">Ngày</th>
+              <th style="padding:12px 8px">Thời gian</th>
+              <th style="padding:12px 8px">Nhân viên</th>
+              <th style="padding:12px 8px">Đăng ký</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for shift in shifts %}
+            <tr style="border-bottom:1px solid #ebe7e2">
+              <td style="padding:12px 8px">{{ shift.date|date:"d/m/Y" }}</td>
+              <td style="padding:12px 8px">{{ shift.start_time|time:"H:i" }} – {{ shift.end_time|time:"H:i" }}</td>
+              <td style="padding:12px 8px">{{ shift.signup_count }}/{{ shift.capacity }}</td>
+              <td style="padding:12px 8px">
+                {% if shift.id in registered_shift_ids %}
+                  <form method="post">{% csrf_token %}
+                    <input type="hidden" name="shift_id" value="{{ shift.id }}">
+                    <input type="hidden" name="action" value="cancel">
+                    <button type="submit" style="border:0;border-radius:7px;background:#5f5146;color:white;padding:8px 12px;cursor:pointer">Hủy đăng ký</button>
+                  </form>
+                {% elif shift.signup_count >= shift.capacity %}
+                  <span style="color:#817a73">Đã đủ nhân viên</span>
+                {% else %}
+                  <form method="post">{% csrf_token %}
+                    <input type="hidden" name="shift_id" value="{{ shift.id }}">
+                    <input type="hidden" name="action" value="register">
+                    <button type="submit" style="border:0;border-radius:7px;background:#8d5a2b;color:white;padding:8px 12px;cursor:pointer">Đăng ký</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="empty" style="padding:20px 8px">Hiện chưa có ca sắp tới. Quản lý có thể tạo ca trong trang quản trị.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

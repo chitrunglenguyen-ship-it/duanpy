@@ -1,0 +1,63 @@
+{% load static currency %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Báo cáo cửa hàng</title>
+  <link rel="stylesheet" href="{% static 'cafe/style.css' %}">
+</head>
+<body>
+  <main style="max-width:none">
+    <header>
+      <div>
+        <p class="eyebrow">Django Coffee POS</p>
+        <h1>Báo cáo kinh doanh</h1>
+      </div>
+      <div>
+        <a class="admin-button" href="{% url 'expenses' %}">Ghi nhận chi phí</a>
+        <a class="admin-button" href="{% url 'dashboard' %}">Quay lại tổng quan</a>
+        <a class="admin-button" href="{% url 'user_logout' %}" style="background:#5f5146">Đăng xuất</a>
+      </div>
+    </header>
+
+    <section class="stats">
+      <article><div class="stat-icon green">₫</div><div><span>Doanh thu hôm nay</span><strong>{{ today_revenue|vnd }}</strong></div></article>
+      <article><div class="stat-icon blue">▤</div><div><span>Đơn đã thanh toán</span><strong>{{ paid_order_count }}</strong></div></article>
+      <article><div class="stat-icon blue">₫</div><div><span>Doanh thu thực thu 30 ngày</span><strong>{{ period_revenue|vnd }}</strong></div></article>
+      <article><div class="stat-icon amber">−</div><div><span>Voucher và điểm đã giảm</span><strong>{{ period_discounts|vnd }}</strong></div></article>
+      <article><div class="stat-icon amber">−</div><div><span>Chi phí 30 ngày</span><strong>{{ period_expenses|vnd }}</strong></div></article>
+      <article><div class="stat-icon amber">−</div><div><span>Lương theo chấm công 30 ngày</span><strong>{{ period_payroll|vnd }}</strong></div></article>
+      <article><div class="stat-icon purple">−</div><div><span>Giá vốn món đã thanh toán 30 ngày</span><strong>{{ period_cost_of_goods|vnd }}</strong></div></article>
+      <article><div class="stat-icon green">₫</div><div><span>Lợi nhuận ròng 30 ngày</span><strong>{{ period_profit|vnd }}</strong></div></article>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <div class="panel-title"><h2>Món bán chạy</h2></div>
+        <p>Doanh thu món tính theo giá niêm yết; doanh thu thực thu tổng hợp đã trừ voucher và điểm.</p>
+        <table style="width:100%;border-collapse:collapse">
+          <thead><tr style="text-align:left;border-bottom:1px solid #ebe7e2"><th>Món</th><th>Số lượng</th><th>Doanh thu</th></tr></thead>
+          <tbody>
+          {% for product in top_products %}
+            <tr style="border-bottom:1px solid #ebe7e2"><td style="padding:12px 0">{{ product.product__name }}</td><td>{{ product.quantity }}</td><td>{{ product.revenue|vnd }}</td></tr>
+          {% empty %}
+            <tr><td colspan="3" class="empty">Chưa có đơn thanh toán.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><h2>Doanh thu 30 ngày gần nhất</h2></div>
+        <p>Lợi nhuận ròng = doanh thu đơn đã thanh toán − chi phí đã ghi nhận − lương theo giờ đã chấm công − giá vốn món đã thanh toán.</p>
+        {% for item in revenue_by_day %}
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0ece7">
+            <span>{{ item.day|date:"d/m/Y" }}</span><strong>{{ item.revenue|vnd }}</strong>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+</body>
+</html>

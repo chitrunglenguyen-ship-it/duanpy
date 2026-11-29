@@ -1,0 +1,14 @@
+{% extends "admin/index.html" %}
+
+{% block content %}
+  <div class="module" style="margin-bottom:20px">
+    <table>
+      <caption>Tiện ích cửa hàng</caption>
+      <tr>
+        <th scope="row"><a href="{% url 'attendance' %}">Chấm công nhân viên</a></th>
+        <td>Check-in/check-out và xem tổng giờ làm</td>
+      </tr>
+    </table>
+  </div>
+  {{ block.super }}
+{% endblock %}

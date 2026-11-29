@@ -1,0 +1,52 @@
+{% load currency %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đơn hàng của tôi</title>
+  <style>
+  body{margin:0;background:#f8f5f1;color:#28231f;font-family:Arial,sans-serif}.wrap{width:min(900px,92%);margin:40px auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}a{color:#8f5727;text-decoration:none;font-weight:bold}.order{background:white;border-radius:14px;padding:18px;margin-bottom:14px;border:1px solid #e4e0dc}.order-head{display:flex;justify-content:space-between}.order ul{margin:12px 0;padding-left:20px}.total{text-align:right;font-weight:bold;color:#9b5725}.empty{text-align:center;color:#817a73;background:white;padding:40px;border-radius:14px}.change-table{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}.change-table select,.change-table button{padding:9px;border-radius:7px;border:1px solid #ddd}.change-table button{background:#8f5727;color:white;border:0;cursor:pointer}.request{padding:9px 0;border-top:1px solid #eee;color:#65584e}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="top"><div><h1>Đơn hàng của tôi</h1><p>Bạn có {{ loyalty_points }} điểm thưởng.</p></div><a href="{% url 'customer_home' %}">← Trở về thực đơn</a></div>
+    {% if messages %}{% for message in messages %}<p class="request">{{ message }}</p>{% endfor %}{% endif %}
+    {% for order in orders %}
+      <article class="order">
+        <div class="order-head"><strong>Đơn #{{ order.id }} - {{ order.table }}</strong><span>{{ order.get_status_display }}</span></div>
+        <small>{{ order.created_at|date:"d/m/Y H:i" }}</small>
+        <ul>{% for item in order.items.all %}<li>{{ item.product.name }} × {{ item.quantity }}</li>{% endfor %}</ul>
+        <div class="total">{{ order.total|vnd }}</div>
+        {% if order.status == "new" or order.status == "preparing" or order.status == "served" %}
+          {% with pending_request=order.table_change_requests.all %}
+            {% for table_request in pending_request %}
+              <p class="request">Yêu cầu bàn {{ table_request.requested_table.number }} · {{ table_request.get_status_display }}{% if table_request.resolved_at %} · {{ table_request.resolved_at|date:"d/m/Y H:i" }}{% endif %}</p>
+            {% endfor %}
+          {% endwith %}
+          {% if not order.table_change_requests.all or order.table_change_requests.last.status != "pending" %}
+            {% if available_tables %}
+              <form class="change-table" method="post" action="{% url 'request_table_change' order.id %}">
+                {% csrf_token %}
+                <label for="table-{{ order.id }}">Muốn đổi sang bàn:</label>
+                <select id="table-{{ order.id }}" name="table_id" required>
+                  <option value="">-- Chọn bàn trống --</option>
+                  {% for table in available_tables %}{% if table.id != order.table_id %}<option value="{{ table.id }}">Bàn {{ table.number }} · {{ table.seats }} chỗ</option>{% endif %}{% endfor %}
+                </select>
+                <button type="submit">Gửi yêu cầu đổi bàn</button>
+              </form>
+            {% endif %}
+          {% endif %}
+        {% endif %}
+      </article>
+    {% empty %}
+      <p class="empty">Bạn chưa có đơn hàng nào.</p>
+    {% endfor %}
+    <h2>Lịch sử điểm thưởng</h2>
+    {% for transaction in loyalty_transactions %}
+      <article class="order"><div class="order-head"><strong>{{ transaction.get_transaction_type_display }}</strong><span>{{ transaction.created_at|date:"d/m/Y H:i" }}</span></div><p>{{ transaction.points }} điểm{% if transaction.order_id %} · Đơn #{{ transaction.order_id }}{% endif %}</p></article>
+    {% empty %}<p class="empty">Chưa có giao dịch điểm.</p>{% endfor %}
+  </main>
+</body>
+</html>

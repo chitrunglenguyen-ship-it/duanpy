@@ -1,0 +1,118 @@
+{% load currency %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thực đơn - Không gian cà phê</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap');
+    :root{--brown:#8f5727;--ink:#28231f;--muted:#8a8179;--line:#e4e0dc;--cream:#f8f5f1}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--cream);color:var(--ink);font-family:'Be Vietnam Pro',Arial,sans-serif}
+    .topbar{height:88px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 7%}
+    .brand{display:flex;align-items:center;gap:14px;color:#3a3028;font-size:24px;font-weight:700}
+    .brand-mark{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#a66d43 0%,#713d24 60%,#d7aa87 61%,#fff 64%);font-size:18px}
+    .logout{color:var(--brown);text-decoration:none;font-weight:700;font-size:16px}
+    main{width:min(1280px,86%);margin:0 auto;padding:54px 0 80px}
+    h1{font-size:38px;margin:0 0 13px;color:#342e29}
+    .intro{margin:0 0 42px;font-size:18px;color:#504a45}
+    .menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+    .menu-card{background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(74,54,38,.06);transition:.2s ease}
+    .menu-card:hover{transform:translateY(-5px);box-shadow:0 14px 32px rgba(74,54,38,.12)}
+    .dish-image{width:100%;height:170px;object-fit:cover;object-position:center;background:#eee6df;display:block}
+    .dish-info{padding:20px 22px 22px}
+    .category{display:block;color:#9a856f;font-size:13px;font-weight:600;margin-bottom:8px}
+    .dish-name{display:block;font-size:20px;line-height:1.35;margin-bottom:16px;color:#27211d}
+    .price-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.price{color:#9b5725;font-size:19px;font-weight:700}
+    .add-button{border:0;border-radius:9px;background:#8f5727;color:white;padding:10px 14px;font-weight:700;font-family:inherit;cursor:pointer}.add-button:hover{background:#70401c}
+    .cart-button{position:relative;color:#4b4037;text-decoration:none;font-weight:700}.cart-count{position:absolute;right:-13px;top:-12px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:#b66a36;color:white;font-size:12px;display:grid;place-items:center}
+    .message.error{background:#fff0ee;color:#a33;border-color:#efc9c4}.cart-overlay{position:fixed;inset:0;background:rgba(30,25,21,.28);z-index:19;opacity:0;visibility:hidden;transition:.25s ease}.cart-overlay.open{opacity:1;visibility:visible}
+    .cart-panel{position:fixed;right:0;top:88px;bottom:0;width:380px;background:white;border-left:1px solid var(--line);padding:26px;overflow-y:auto;box-shadow:-10px 0 30px rgba(54,40,28,.08);z-index:20;transform:translateX(100%);visibility:hidden;transition:.25s ease}.cart-panel.open{transform:none;visibility:visible}.cart-panel-title{display:flex;align-items:center;justify-content:space-between;gap:15px}.cart-panel-title h2{margin:0 0 22px;font-size:22px}.cart-close{width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:white;color:#6f6257;font-size:20px;cursor:pointer;margin-top:-22px}.cart-item{display:grid;grid-template-columns:58px 1fr;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.cart-thumb{width:58px;height:58px;border-radius:10px;object-fit:cover}.cart-item-name{font-weight:700;font-size:14px}.cart-line{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.cart-item-price{color:#9b5725;font-weight:700;font-size:13px}.qty-form{display:flex;gap:5px}.qty-form input{width:48px;border:1px solid var(--line);border-radius:6px;padding:5px}.remove-button{border:0;background:none;color:#a34a3a;cursor:pointer;font-size:12px}.cart-total{display:flex;justify-content:space-between;font-size:20px;font-weight:700;margin:22px 0}.checkout-form label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}.checkout-form input,.checkout-form select{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px;font-family:inherit}.checkout-button{width:100%;border:0;border-radius:10px;background:#9b5725;color:white;padding:14px;margin-top:18px;font-weight:700;font-family:inherit;cursor:pointer}.cart-empty{text-align:center;color:var(--muted);padding:30px 0}.message{background:#edf7ef;color:#347b55;border:1px solid #c9e4cf;border-radius:10px;padding:12px 15px;margin-bottom:20px}
+    .empty{grid-column:1/-1;text-align:center;background:white;border-radius:16px;padding:40px;color:var(--muted)}
+    html{scroll-behavior:smooth}
+    @media(max-width:900px){main{width:90%;padding-top:36px}.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:580px){.topbar{height:76px;padding:0 5%}.brand{font-size:18px}main{width:92%}h1{font-size:30px}.intro{font-size:16px}.menu-grid{grid-template-columns:1fr}.dish-image{height:190px}.cart-panel{top:76px;width:100%;padding:22px}.price-row{align-items:flex-end}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">☕</span><span>Không gian cà phê</span></div>
+    <div style="display:flex;align-items:center;gap:28px"><a class="logout" href="#dat-ban">Đặt bàn</a><a class="logout" href="{% url 'customer_orders' %}">Đơn của tôi</a><button class="cart-button" id="open-cart" type="button" style="border:0;background:none;font-family:inherit;cursor:pointer">🛒 Giỏ hàng{% if cart_count %}<span class="cart-count">{{ cart_count }}</span>{% endif %}</button><a class="logout" href="{% url 'user_logout' %}">Đăng xuất</a></div>
+  </header>
+  <main>
+    {% if messages %}{% for message in messages %}<div class="message{% if message.tags == 'error' %} error{% endif %}">{{ message }}</div>{% endfor %}{% endif %}
+    <h1>Xin chào, {{ request.user.username }}!</h1>
+    <p class="intro">Thực đơn dành cho khách hàng.</p>
+    <p class="message">Bạn đang có <strong>{{ loyalty_points }}</strong> điểm. Mỗi 10.000đ thanh toán được tích 1 điểm; 1 điểm giảm 100đ.</p>
+    <section class="menu-grid">
+      {% for product in products %}
+      <article class="menu-card">
+        {% if product.image_url %}
+          <img class="dish-image" src="{{ product.image_url }}" alt="{{ product.name }}">
+        {% else %}
+          <div class="dish-image" style="display:grid;place-items:center;font-size:64px" aria-hidden="true">☕</div>
+        {% endif %}
+        <div class="dish-info">
+          <span class="category">{{ product.category.name }}</span>
+          <strong class="dish-name">{{ product.name }}</strong>
+          <div class="price-row"><span class="price">{{ product.price|vnd }}</span><form method="post" action="{% url 'cart_add' product.id %}">{% csrf_token %}<button class="add-button" type="submit">+ Thêm vào giỏ</button></form></div>
+        </div>
+      </article>
+      {% empty %}
+      <p class="empty">Chưa có món đang bán.</p>
+      {% endfor %}
+    </section>
+    <section id="dat-ban" style="margin-top:42px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px">
+      <article style="background:white;border:1px solid var(--line);border-radius:16px;padding:24px">
+        <h2>Đặt bàn</h2>
+        <p>Chọn bàn và khung giờ tối đa 4 tiếng. Yêu cầu sẽ ở trạng thái chờ xác nhận.</p>
+        <form class="checkout-form" method="post" action="{% url 'create_reservation' %}">{% csrf_token %}
+          <label for="reservation-name">Tên khách</label><input id="reservation-name" name="customer_name" value="{{ request.user.get_full_name|default:request.user.username }}" required>
+          <label for="reservation-phone">Số điện thoại</label><input id="reservation-phone" name="phone" value="{{ request.user.profile.phone }}">
+          <label for="reservation-table">Bàn</label><select id="reservation-table" name="table_id" required><option value="">-- Chọn bàn --</option>{% for table in tables %}<option value="{{ table.id }}">Bàn {{ table.number }} · {{ table.seats }} chỗ</option>{% endfor %}</select>
+          <label for="reserved-at">Bắt đầu</label><input id="reserved-at" type="datetime-local" name="reserved_at" min="{{ reservation_minimum }}" required>
+          <label for="ends-at">Kết thúc</label><input id="ends-at" type="datetime-local" name="ends_at" min="{{ reservation_minimum }}" required>
+          <label for="guest-count">Số khách</label><input id="guest-count" type="number" name="guest_count" min="1" value="2" required>
+          <label for="reservation-note">Ghi chú</label><input id="reservation-note" name="note" maxlength="255">
+          <button class="checkout-button" type="submit">Gửi yêu cầu đặt bàn</button>
+        </form>
+      </article>
+      <article style="background:white;border:1px solid var(--line);border-radius:16px;padding:24px">
+        <h2>Lịch đặt bàn của bạn</h2>
+        {% for reservation in reservations %}
+          <div style="padding:12px 0;border-bottom:1px solid var(--line)">
+            <strong>Bàn {{ reservation.table.number }} · {{ reservation.get_status_display }}</strong>
+            <div>{{ reservation.reserved_at|date:"d/m/Y H:i" }} – {{ reservation.ends_at|date:"H:i" }} · {{ reservation.guest_count }} khách</div>
+            <form method="post" action="{% url 'cancel_reservation' reservation.id %}">{% csrf_token %}<button class="remove-button" type="submit">Hủy đặt bàn</button></form>
+          </div>
+        {% empty %}<p>Bạn chưa có đặt bàn sắp tới.</p>{% endfor %}
+      </article>
+    </section>
+  </main>
+  <div class="cart-overlay" id="cart-overlay"></div>
+  <aside class="cart-panel" id="gio-hang" aria-hidden="true">
+    <div class="cart-panel-title"><h2>🛒 Giỏ hàng của bạn</h2><button class="cart-close" id="close-cart" type="button" aria-label="Đóng giỏ hàng">×</button></div>
+    {% for item in cart_items %}
+      <div class="cart-item">
+        {% if item.product.image_url %}<img class="cart-thumb" src="{{ item.product.image_url }}" alt="">{% else %}<div class="cart-thumb" style="display:grid;place-items:center;background:#eee4da">☕</div>{% endif %}
+        <div><div class="cart-item-name">{{ item.product.name }}</div><div class="cart-line"><span class="cart-item-price">{{ item.subtotal|vnd }}</span><form class="qty-form" method="post" action="{% url 'cart_update' item.product.id %}">{% csrf_token %}<input type="number" name="quantity" min="0" value="{{ item.quantity }}" aria-label="Số lượng" onchange="this.form.submit()"></form></div><form method="post" action="{% url 'cart_remove' item.product.id %}" style="margin-top:5px">{% csrf_token %}<button class="remove-button" type="submit">Xóa</button></form></div>
+      </div>
+    {% empty %}<p class="cart-empty">Giỏ hàng đang trống.</p>{% endfor %}
+    {% if cart_items %}
+      <div class="cart-total"><span>Tổng tiền</span><span>{{ cart_total|vnd }}</span></div>
+      <form class="checkout-form" method="post" action="{% url 'checkout' %}">{% csrf_token %}<label for="customer-name">Tên khách hàng</label><input id="customer-name" name="customer_name" value="{{ request.user.username }}"><label for="table">Chọn bàn</label><select id="table" name="table" required><option value="">-- Chọn bàn --</option>{% for table in tables %}{% if table.status != "occupied" %}<option value="{{ table.id }}">Bàn {{ table.number }} - {{ table.get_status_display }}</option>{% endif %}{% endfor %}</select><label for="promotion-code">Mã voucher (nếu có)</label><input id="promotion-code" name="promotion_code" maxlength="40" autocomplete="off"><label for="redeem-points">Đổi điểm (tối đa {{ max_redeemable_points }} điểm)</label><input id="redeem-points" type="number" name="redeem_points" min="0" max="{{ max_redeemable_points }}" value="0"><small>1 điểm giảm 100đ; voucher và điểm được áp dụng đồng thời trong giới hạn tổng hóa đơn.</small><button class="checkout-button" type="submit">Gửi đơn hàng</button></form>
+    {% endif %}
+  </aside>
+  <script>
+    const cartPanel = document.getElementById('gio-hang');
+    const cartOverlay = document.getElementById('cart-overlay');
+    function openCart(){cartPanel.classList.add('open');cartOverlay.classList.add('open');cartPanel.setAttribute('aria-hidden','false')}
+    function closeCart(){cartPanel.classList.remove('open');cartOverlay.classList.remove('open');cartPanel.setAttribute('aria-hidden','true')}
+    document.getElementById('open-cart').addEventListener('click',openCart);
+    document.getElementById('close-cart').addEventListener('click',closeCart);
+    cartOverlay.addEventListener('click',closeCart);
+    document.addEventListener('keydown',event=>{if(event.key==='Escape')closeCart()});
+  </script>
+</body>
+</html>

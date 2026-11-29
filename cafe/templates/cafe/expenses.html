@@ -1,0 +1,35 @@
+{% load static currency %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chi phí cửa hàng</title>
+  <link rel="stylesheet" href="{% static 'cafe/style.css' %}">
+</head>
+<body>
+  <main style="max-width:none">
+    <header><div><p class="eyebrow">Quản lý cửa hàng</p><h1>Chi phí hoạt động</h1></div><a class="admin-button" href="{% url 'reports' %}">Báo cáo lãi/lỗ</a></header>
+    {% if messages %}{% for message in messages %}<p class="admin-button" style="display:block;margin-bottom:10px;background:{% if message.tags == 'error' %}#fff0ee{% else %}#edf7ef{% endif %};color:{% if message.tags == 'error' %}#a33{% else %}#347b55{% endif %}">{{ message }}</p>{% endfor %}{% endif %}
+    <section class="panel">
+      <div class="panel-title"><h2>Ghi nhận khoản chi</h2><a href="{% url 'dashboard' %}">Quay lại tổng quan</a></div>
+      <form method="post" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end">{% csrf_token %}
+        <label>Khoản chi<input name="category" maxlength="100" required placeholder="Tiền thuê, điện nước..." style="display:block;width:100%;padding:10px;margin-top:6px"></label>
+        <label>Số tiền (đ)<input type="number" name="amount" min="1" step="1" required style="display:block;width:100%;padding:10px;margin-top:6px"></label>
+        <label>Ngày chi<input type="date" name="spent_at" value="{{ today|date:'Y-m-d' }}" required style="display:block;width:100%;padding:10px;margin-top:6px"></label>
+        <label>Ghi chú<input name="note" maxlength="255" style="display:block;width:100%;padding:10px;margin-top:6px"></label>
+        <button class="admin-button" type="submit" style="border:0;cursor:pointer">Lưu khoản chi</button>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="panel-title"><h2>Các khoản chi gần đây</h2></div>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+        <thead><tr style="text-align:left"><th>Ngày</th><th>Khoản chi</th><th>Ghi chú</th><th>Số tiền</th><th>Người ghi nhận</th></tr></thead>
+        <tbody>{% for expense in expenses %}
+          <tr style="border-top:1px solid #ebe7e2"><td style="padding:10px 0">{{ expense.spent_at|date:"d/m/Y" }}</td><td>{{ expense.category }}</td><td>{{ expense.note|default:"—" }}</td><td>{{ expense.amount|vnd }}</td><td>{{ expense.created_by.username|default:"—" }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="empty">Chưa có khoản chi nào.</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </section>
+  </main>
+</body>
+</html>

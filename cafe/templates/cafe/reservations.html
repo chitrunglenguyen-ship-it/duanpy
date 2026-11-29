@@ -1,0 +1,25 @@
+{% load static %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản lý đặt bàn</title>
+  <link rel="stylesheet" href="{% static 'cafe/style.css' %}">
+</head>
+<body>
+  <main style="max-width:none">
+    <header><div><p class="eyebrow">Quản lý cửa hàng</p><h1>Yêu cầu đặt bàn</h1></div><a class="admin-button" href="{% url 'dashboard' %}">Quay lại tổng quan</a></header>
+    {% if messages %}{% for message in messages %}<p class="admin-button" style="display:block;margin-bottom:10px;background:{% if message.tags == 'error' %}#fff0ee{% else %}#edf7ef{% endif %};color:{% if message.tags == 'error' %}#a33{% else %}#347b55{% endif %}">{{ message }}</p>{% endfor %}{% endif %}
+    <section class="panel">
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:800px">
+        <thead><tr style="text-align:left"><th>Khách</th><th>Điện thoại</th><th>Bàn</th><th>Thời gian</th><th>Số khách</th><th>Ghi chú</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
+        <tbody>{% for reservation in reservations %}
+          <tr style="border-top:1px solid #ebe7e2"><td style="padding:10px 0">{{ reservation.customer_name }}</td><td>{{ reservation.phone|default:"—" }}</td><td>{{ reservation.table }}</td><td>{{ reservation.reserved_at|date:"d/m/Y H:i" }} – {{ reservation.ends_at|date:"H:i" }}</td><td>{{ reservation.guest_count }}</td><td>{{ reservation.note|default:"—" }}</td><td>{{ reservation.get_status_display }}</td>
+          <td>{% if reservation.status == "pending" or reservation.status == "confirmed" %}<form method="post" style="display:flex;gap:6px">{% csrf_token %}<input type="hidden" name="reservation_id" value="{{ reservation.id }}"><select name="status"><option value="confirmed">Xác nhận</option><option value="completed">Hoàn thành</option><option value="cancelled">Hủy</option></select><button type="submit">Lưu</button></form>{% else %}—{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="8" class="empty">Chưa có yêu cầu đặt bàn.</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </section>
+  </main>
+</body>
+</html>

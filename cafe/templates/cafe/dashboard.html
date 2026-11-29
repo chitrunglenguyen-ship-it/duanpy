@@ -1,0 +1,125 @@
+{% load static currency %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản lý cửa hàng cà phê</title>
+  <link rel="stylesheet" href="{% static 'cafe/style.css' %}">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">☕</div>
+    <nav>
+      <a class="active" href="/">⌂<span>Tổng quan</span></a>
+      <a href="/admin/cafe/cafetable/">▦<span>Bàn</span></a>
+      <a href="/admin/cafe/order/">▤<span>Đơn hàng</span></a>
+      <a href="/admin/cafe/product/">♨<span>Thực đơn</span></a>
+      <a href="{% url 'reports' %}">▥<span>Báo cáo</span></a>
+      <a href="/admin/">⚙<span>Quản trị</span></a>
+    </nav>
+  </aside>
+
+  <main>
+    <header>
+      <div>
+        <p class="eyebrow">Django Coffee POS</p>
+        <h1>Hệ thống quản lý cửa hàng cà phê</h1>
+      </div>
+      <div><a class="admin-button" href="{% url 'shift_signup' %}">Đăng ký ca</a> <a class="admin-button" href="{% url 'attendance' %}">Chấm công</a> <a class="admin-button" href="/admin/cafe/order/add/">＋ Tạo đơn hàng</a> <a class="admin-button" href="{% url 'user_logout' %}" style="background:#5f5146">Đăng xuất</a></div>
+    </header>
+    {% if messages %}{% for message in messages %}
+      {% if message.tags == 'error' %}
+      <p class="admin-button" style="background:#fff0ee;color:#a33">{{ message }}</p>
+      {% else %}
+      <p class="admin-button" style="background:#edf7ef;color:#347b55">{{ message }}</p>
+      {% endif %}
+    {% endfor %}{% endif %}
+    <section class="panel" style="display:flex;flex-wrap:wrap;gap:12px">
+      {% if user.profile.role == "manager" or user.is_superuser %}
+      <a class="admin-button" href="{% url 'inventory' %}">📦 Quản lý kho{% if low_stock_count %} · {{ low_stock_count }} sắp hết{% endif %}</a>
+      <a class="admin-button" href="{% url 'expenses' %}">💸 Chi phí</a>
+      {% endif %}
+      {% if user.profile.role == "manager" or user.profile.role == "staff" or user.is_superuser %}
+      <a class="admin-button" href="{% url 'manage_reservations' %}">📅 Đặt bàn</a>
+      {% endif %}
+    </section>
+
+    <section class="stats">
+      <article><div class="stat-icon amber">▦</div><div><span>Bàn đang hoạt động</span><strong>{{ active_table_count }}</strong></div></article>
+      <article><div class="stat-icon blue">▤</div><div><span>Đơn đang xử lý</span><strong>{{ active_order_count }}</strong></div></article>
+      <article><div class="stat-icon green">₫</div><div><span>Doanh thu hôm nay</span><strong>{{ today_revenue|vnd }}</strong></div></article>
+      <article><div class="stat-icon purple">☕</div><div><span>Đơn trong ngày</span><strong>{{ today_order_count }}</strong></div></article>
+      <article><div class="stat-icon green">↗</div><div><span>Lãi ròng hôm nay</span><strong>{{ today_profit|vnd }}</strong></div></article>
+      <article><div class="stat-icon amber">▣</div><div><span>Đặt bàn hôm nay</span><strong>{{ today_reservation_count }}</strong></div></article>
+      <article><div class="stat-icon blue">♙</div><div><span>Nhân viên có ca hôm nay</span><strong>{{ today_staff_count }}</strong></div></article>
+    </section>
+
+    <section class="grid">
+      <div class="panel tables-panel">
+        <div class="panel-title"><h2>Sơ đồ bàn</h2><a href="/admin/cafe/cafetable/">Quản lý bàn →</a></div>
+        <div class="tables">
+          {% for table in tables %}
+          <div class="table-card {{ table.status }}">
+            <strong>{{ table.number }}</strong>
+            <span>{{ table.get_status_display }}</span>
+            <small>{{ table.seats }} chỗ</small>
+            {% if table.status == 'occupied' %}<a href="{% url 'checkout_table' %}?table_id={{ table.id }}" style="display:block;margin-top:10px;border-radius:6px;background:#b85d25;color:white;padding:7px;text-align:center;text-decoration:none">Mở hóa đơn</a>{% endif %}
+          </div>
+          {% empty %}
+          <p class="empty">Chưa có bàn. Thêm bàn trong trang quản trị.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="panel orders-panel">
+        <div class="panel-title"><h2>Đơn hàng đang xử lý</h2><a href="/admin/cafe/order/">Xem tất cả →</a></div>
+        <div class="order-list">
+          {% for order in orders %}
+          <div class="order-row" style="display:block;padding:14px 0;border-bottom:1px solid #eee">
+            <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><strong>#{{ order.id }} · {{ order.table }}</strong><span style="display:block">{{ order.customer_name|default:"Khách lẻ" }} · {{ order.total|vnd }}</span></div>
+            <form method="post" action="{% url 'update_order' order.id %}" style="display:flex;align-items:center;gap:5px">{% csrf_token %}<select name="status" aria-label="Trạng thái đơn #{{ order.id }}" style="border:1px solid #ddd;border-radius:7px;padding:7px"><option value="new"{% if order.status == 'new' %} selected{% endif %}>Mới</option><option value="preparing"{% if order.status == 'preparing' %} selected{% endif %}>Đang pha</option><option value="served"{% if order.status == 'served' %} selected{% endif %}>Đã phục vụ</option><option value="paid"{% if order.status == 'paid' %} selected{% endif %}>Đã thanh toán</option><option value="cancelled"{% if order.status == 'cancelled' %} selected{% endif %}>Hủy / hoàn tiền</option></select><button type="submit" style="border:0;border-radius:7px;background:#8d5a2b;color:white;padding:8px;cursor:pointer">Lưu</button></form></div>
+            <small>Đã thu: {{ order.paid_amount|vnd }} · Còn lại: {{ order.outstanding_amount|vnd }}</small>
+            {% if order.outstanding_amount > 0 %}
+            <form method="post" action="{% url 'split_payment' order.id %}" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">{% csrf_token %}
+              <input type="number" name="amount" min="1" max="{{ order.outstanding_amount }}" step="1" placeholder="Số tiền thu" required aria-label="Số tiền thanh toán đơn {{ order.id }}" style="max-width:170px;padding:8px">
+              <select name="method" aria-label="Phương thức thanh toán đơn {{ order.id }}" style="padding:8px"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option><option value="card">Thẻ</option></select>
+              <button type="submit" style="border:0;border-radius:7px;background:#347b55;color:white;padding:8px;cursor:pointer">Thu một phần</button>
+            </form>
+            {% endif %}
+          </div>
+          {% empty %}
+          <p class="empty">Không có đơn hàng đang xử lý.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <div class="panel-title"><h2>Cảnh báo tồn kho</h2><a href="{% url 'inventory' %}">Mở kho →</a></div>
+        {% for ingredient in low_stock_ingredients %}
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0ece7"><span>{{ ingredient.name }}</span><strong>{{ ingredient.stock }} / {{ ingredient.reorder_level }} {{ ingredient.unit }}</strong></div>
+        {% empty %}<p class="empty">Không có nguyên liệu nào dưới mức cảnh báo.</p>{% endfor %}
+      </div>
+      <div class="panel">
+        <div class="panel-title"><h2>Doanh thu 7 ngày</h2><a href="{% url 'reports' %}">Báo cáo chi tiết →</a></div>
+        {% for item in revenue_by_day %}
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0ece7"><span>{{ item.day|date:"d/m" }}</span><strong>{{ item.revenue|vnd }}</strong></div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel menu-panel">
+      <div class="panel-title"><h2>Thực đơn nổi bật</h2><a href="/admin/cafe/product/">Quản lý món →</a></div>
+      <div class="products">
+        {% for product in products %}
+        <article><div class="product-icon">☕</div><div><span>{{ product.category.name }}</span><strong>{{ product.name }}</strong><b>{{ product.price|vnd }}</b></div></article>
+        {% empty %}
+        <p class="empty">Chưa có món. Thêm món trong trang quản trị.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+</body>
+</html>

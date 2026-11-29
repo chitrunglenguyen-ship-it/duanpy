@@ -1,0 +1,59 @@
+{% load static currency %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản lý kho</title>
+  <link rel="stylesheet" href="{% static 'cafe/style.css' %}">
+</head>
+<body>
+  <main style="max-width:none">
+    <header>
+      <div><p class="eyebrow">Quản lý cửa hàng</p><h1>Nguyên liệu và tồn kho</h1></div>
+      <a class="admin-button" href="{% url 'dashboard' %}">Quay lại tổng quan</a>
+    </header>
+    {% if messages %}{% for message in messages %}<p class="admin-button" style="display:block;margin-bottom:10px;background:{% if message.tags == 'error' %}#fff0ee{% else %}#edf7ef{% endif %};color:{% if message.tags == 'error' %}#a33{% else %}#347b55{% endif %}">{{ message }}</p>{% endfor %}{% endif %}
+    <section class="panel">
+      <div class="panel-title"><h2>Nguyên liệu cần nhập thêm</h2><strong>{{ low_stock_ingredients|length }} cảnh báo</strong></div>
+      {% for ingredient in low_stock_ingredients %}
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0ece7"><span>{{ ingredient.name }}</span><strong>{{ ingredient.stock }} / {{ ingredient.reorder_level }} {{ ingredient.unit }}</strong></div>
+      {% empty %}<p class="empty">Tồn kho hiện không có cảnh báo.</p>{% endfor %}
+    </section>
+    <section class="grid">
+      <div class="panel">
+        <div class="panel-title"><h2>Tồn kho nguyên liệu</h2><a href="/admin/cafe/ingredient/">Khai báo nguyên liệu</a></div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr style="text-align:left"><th>Nguyên liệu</th><th>Tồn kho</th><th>Cảnh báo dưới</th><th>Giá vốn/đơn vị</th></tr></thead>
+            <tbody>{% for ingredient in ingredients %}
+              <tr style="border-top:1px solid #ebe7e2"><td style="padding:10px 0">{{ ingredient.name }} ({{ ingredient.unit }})</td><td>{{ ingredient.stock }}{% if ingredient.is_low_stock %} ⚠️{% endif %}</td><td>{{ ingredient.reorder_level }}</td><td>{{ ingredient.average_cost|vnd }}</td></tr>
+            {% empty %}<tr><td colspan="4" class="empty">Tạo nguyên liệu trước khi ghi nhận tồn kho.</td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><h2>Nhập / điều chỉnh kho</h2></div>
+        <form method="post">{% csrf_token %}
+          <label>Nguyên liệu</label><select name="ingredient_id" required style="width:100%;padding:10px;margin:6px 0 12px">{% for ingredient in ingredients %}<option value="{{ ingredient.id }}">{{ ingredient.name }} ({{ ingredient.unit }})</option>{% endfor %}</select>
+          <label>Thao tác</label><select name="source" required style="width:100%;padding:10px;margin:6px 0 12px"><option value="purchase">Nhập hàng</option><option value="adjustment">Điều chỉnh kiểm kê</option></select>
+          <label>Chiều</label><select name="direction" required style="width:100%;padding:10px;margin:6px 0 12px"><option value="in">Nhập kho</option><option value="out">Xuất kho</option></select>
+          <label>Số lượng</label><input type="number" step="0.001" min="0.001" name="quantity" required style="width:100%;padding:10px;margin:6px 0 12px">
+          <label>Giá vốn mỗi đơn vị (chỉ áp dụng khi nhập hàng)</label><input type="number" step="0.01" min="0" name="unit_cost" style="width:100%;padding:10px;margin:6px 0 12px">
+          <label>Ghi chú</label><input name="note" maxlength="255" style="width:100%;padding:10px;margin:6px 0 12px">
+          <button class="admin-button" type="submit" style="border:0;cursor:pointer">Lưu giao dịch kho</button>
+        </form>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-title"><h2>Lịch sử nhập xuất</h2><a href="/admin/cafe/productrecipe/">Định lượng món / công thức</a></div>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+        <thead><tr style="text-align:left"><th>Thời gian</th><th>Nguyên liệu</th><th>Loại</th><th>Số lượng</th><th>Đơn giá vốn</th><th>Đơn hàng / ghi chú</th></tr></thead>
+        <tbody>{% for movement in movements %}
+          <tr style="border-top:1px solid #ebe7e2"><td style="padding:10px 0">{{ movement.created_at|date:"d/m/Y H:i" }}</td><td>{{ movement.ingredient.name }}</td><td>{{ movement.get_source_display }} · {{ movement.get_direction_display }}</td><td>{{ movement.quantity }} {{ movement.ingredient.unit }}</td><td>{{ movement.unit_cost|vnd }}</td><td>{% if movement.order_id %}Đơn #{{ movement.order_id }}{% else %}{{ movement.note }}{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="6" class="empty">Chưa có giao dịch kho.</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </section>
+  </main>
+</body>
+</html>
